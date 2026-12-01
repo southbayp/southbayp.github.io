@@ -19,14 +19,14 @@ const START_LIVES = 3;
 const STEP_DURATION = 125;
 const ITEM_LIFETIME_MULTIPLIER = 2;
 const MIN_SPAWN_INTERVAL_RATIO = 0.25;
-const ITEM_COLORS = {
-    1: "#65e69b",
-    2: "#48d9df",
-    3: "#b69cff",
-    "-1": "#ffbd5b",
-    "-2": "#ff7b55",
-    "-3": "#ff4d73"
-};
+const ITEM_TYPES = [
+    { segments: 1, color: "#65e69b" },
+    { segments: 2, color: "#48d9df" },
+    { segments: 3, color: "#b69cff" },
+    { segments: -1, color: "#ffbd5b" },
+    { segments: -2, color: "#ff7b55" },
+    { segments: -3, color: "#ff4d73" }
+];
 const DIRECTIONS = {
     up: { x: 0, y: -1 },
     down: { x: 0, y: 1 },
@@ -38,6 +38,7 @@ let snake;
 let direction;
 let nextDirection;
 let items;
+let nextItemTypeIndex;
 let score;
 let lives;
 let gameState = "ready";
@@ -54,6 +55,11 @@ function spawnIntervalMs() {
     return Math.max(intervalMs() * MIN_SPAWN_INTERVAL_RATIO, intervalMs() / (1 + progression));
 }
 
+function randomSpawnDelayMs() {
+    const center = spawnIntervalMs();
+    return center * (0.5 + Math.random());
+}
+
 function resetGame() {
     snake = [
         { x: 12, y: 12 },
@@ -65,10 +71,11 @@ function resetGame() {
     direction = DIRECTIONS.right;
     nextDirection = direction;
     items = [];
+    nextItemTypeIndex = 0;
     score = 0;
     lives = START_LIVES;
     tickAccumulator = 0;
-    untilNextItem = intervalMs();
+    untilNextItem = randomSpawnDelayMs();
     updateStats();
     updateItemStatus();
 }
@@ -143,13 +150,11 @@ function spawnItem() {
         if (snake.length === GRID_SIZE * GRID_SIZE) endGame("You filled the board!");
         return;
     }
-    const beneficial = Math.random() < 0.6;
-    const amount = Math.floor(Math.random() * 3) + 1;
-    const segments = beneficial ? amount : -amount;
+    const itemType = ITEM_TYPES[nextItemTypeIndex];
+    nextItemTypeIndex = (nextItemTypeIndex + 1) % ITEM_TYPES.length;
     items.push({
         ...position,
-        segments,
-        color: ITEM_COLORS[segments],
+        ...itemType,
         timeLeft: intervalMs() * ITEM_LIFETIME_MULTIPLIER
     });
 }
@@ -212,7 +217,7 @@ function update(delta) {
         .filter((item) => item.timeLeft > 0);
 
     if (untilNextItem <= 0) {
-        untilNextItem = spawnIntervalMs();
+        untilNextItem = randomSpawnDelayMs();
         spawnItem();
     }
 
@@ -298,7 +303,10 @@ pauseButton.addEventListener("click", pauseGame);
 intervalInput.addEventListener("input", () => {
     intervalValue.textContent = intervalInput.value;
     if (gameState === "playing") {
-        untilNextItem = spawnIntervalMs();
+        untilNextItem = randomSpawnDelayMs();
+        items.forEach((item) => {
+            item.timeLeft = intervalMs() * ITEM_LIFETIME_MULTIPLIER;
+        });
         updateItemStatus();
     }
 });

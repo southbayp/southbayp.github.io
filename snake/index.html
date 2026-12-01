@@ -25,8 +25,8 @@
                     <p><span class="stat-label">LIVES</span><strong id="lives">♥ ♥ ♥</strong></p>
                 </div>
                 <label class="interval-control" for="interval">
-                    BASE INTERVAL <strong><span id="interval-value">8</span>s</strong>
-                    <input id="interval" type="range" min="4" max="12" value="8">
+                    BASE INTERVAL <strong><span id="interval-value">4</span>s</strong>
+                    <input id="interval" type="range" min="2" max="8" value="4">
                 </label>
             </div>
 
@@ -40,7 +40,7 @@
             </div>
 
             <div class="game-footer">
-                <p id="item-status" aria-live="polite">A new item appears every 8 seconds.</p>
+                <p id="item-status" aria-live="polite">A new item appears every 4 seconds.</p>
                 <button class="text-button" id="pause-button" type="button" disabled>Pause</button>
             </div>
         </section>
@@ -52,7 +52,7 @@
             </div>
             <div>
                 <h2>Items pile up</h2>
-                <p>Items last twice the selected base interval. New items spawn faster as your score rises. Negative items remove up to the shown segments and cost one life.</p>
+                <p>All six color-coded item types rotate as they spawn, changing snake length by +1, +2, +3, −1, −2, or −3 segments. Spawn times vary around the selected interval and get faster as your score rises. Items disappear after twice the selected interval; negative items also cost one life.</p>
             </div>
         </section>
 
