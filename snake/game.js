@@ -17,6 +17,16 @@ const GRID_SIZE = canvas.width / CELL_SIZE;
 const START_LENGTH = 5;
 const START_LIVES = 3;
 const STEP_DURATION = 125;
+const ITEM_LIFETIME_MULTIPLIER = 2;
+const MIN_SPAWN_INTERVAL_RATIO = 0.25;
+const ITEM_COLORS = {
+    1: "#65e69b",
+    2: "#48d9df",
+    3: "#b69cff",
+    "-1": "#ffbd5b",
+    "-2": "#ff7b55",
+    "-3": "#ff4d73"
+};
 const DIRECTIONS = {
     up: { x: 0, y: -1 },
     down: { x: 0, y: 1 },
@@ -27,7 +37,7 @@ const DIRECTIONS = {
 let snake;
 let direction;
 let nextDirection;
-let item;
+let items;
 let score;
 let lives;
 let gameState = "ready";
@@ -37,6 +47,11 @@ let lastFrame = 0;
 
 function intervalMs() {
     return Number(intervalInput.value) * 1000;
+}
+
+function spawnIntervalMs() {
+    const progression = score / 30;
+    return Math.max(intervalMs() * MIN_SPAWN_INTERVAL_RATIO, intervalMs() / (1 + progression));
 }
 
 function resetGame() {
@@ -49,7 +64,7 @@ function resetGame() {
     ];
     direction = DIRECTIONS.right;
     nextDirection = direction;
-    item = null;
+    items = [];
     score = 0;
     lives = START_LIVES;
     tickAccumulator = 0;
@@ -67,8 +82,11 @@ function updateStats() {
 
 function updateItemStatus() {
     const seconds = Math.max(0, Math.ceil(untilNextItem / 1000));
-    itemStatus.textContent = item
-        ? `${item.type === "fruit" ? "Green fruit" : "Red hazard"} disappears in ${Math.max(0, Math.ceil(item.timeLeft / 1000))}s.`
+    const nextExpiry = items.length
+        ? Math.max(0, Math.ceil(Math.min(...items.map((item) => item.timeLeft)) / 1000))
+        : null;
+    itemStatus.textContent = items.length
+        ? `${items.length} item${items.length === 1 ? "" : "s"} on the board; next expires in ${nextExpiry}s. Next spawn in ${seconds}s.`
         : `Next item in ${seconds}s.`;
 }
 
@@ -109,7 +127,9 @@ function randomEmptyCell() {
     const available = [];
     for (let y = 0; y < GRID_SIZE; y += 1) {
         for (let x = 0; x < GRID_SIZE; x += 1) {
-            if (!snake.some((segment) => segment.x === x && segment.y === y)) {
+            const occupiedBySnake = snake.some((segment) => segment.x === x && segment.y === y);
+            const occupiedByItem = items.some((item) => item.x === x && item.y === y);
+            if (!occupiedBySnake && !occupiedByItem) {
                 available.push({ x, y });
             }
         }
@@ -120,14 +140,18 @@ function randomEmptyCell() {
 function spawnItem() {
     const position = randomEmptyCell();
     if (!position) {
-        endGame("You filled the board!");
+        if (snake.length === GRID_SIZE * GRID_SIZE) endGame("You filled the board!");
         return;
     }
-    item = {
+    const beneficial = Math.random() < 0.6;
+    const amount = Math.floor(Math.random() * 3) + 1;
+    const segments = beneficial ? amount : -amount;
+    items.push({
         ...position,
-        type: Math.random() < 0.7 ? "fruit" : "hazard",
-        timeLeft: intervalMs()
-    };
+        segments,
+        color: ITEM_COLORS[segments],
+        timeLeft: intervalMs() * ITEM_LIFETIME_MULTIPLIER
+    });
 }
 
 function setDirection(name) {
@@ -143,8 +167,8 @@ function moveSnake() {
         x: snake[0].x + direction.x,
         y: snake[0].y + direction.y
     };
-    const eatingItem = item && head.x === item.x && head.y === item.y;
-    const growing = eatingItem && item.type === "fruit";
+    const eatingItem = items.find((item) => head.x === item.x && head.y === item.y);
+    const growing = eatingItem && eatingItem.segments > 0;
     const bodyToCheck = growing ? snake : snake.slice(0, -1);
 
     if (
@@ -158,20 +182,23 @@ function moveSnake() {
 
     snake.unshift(head);
     if (eatingItem) {
-        if (item.type === "fruit") {
-            score += 10;
-            snake.push({ ...snake[snake.length - 1] });
+        if (eatingItem.segments > 0) {
+            score += eatingItem.segments * 10;
+            for (let segment = 1; segment < eatingItem.segments; segment += 1) {
+                snake.push({ ...snake[snake.length - 1] });
+            }
         } else {
             lives -= 1;
-            snake.splice(Math.max(1, snake.length - 4), 4);
+            const segmentsToRemove = Math.abs(eatingItem.segments);
+            snake.splice(Math.max(1, snake.length - segmentsToRemove - 1), segmentsToRemove + 1);
             if (lives <= 0) {
-                item = null;
+                items = items.filter((item) => item !== eatingItem);
                 updateStats();
                 endGame("Too many hazards got you.");
                 return;
             }
         }
-        item = null;
+        items = items.filter((item) => item !== eatingItem);
         updateStats();
     } else {
         snake.pop();
@@ -180,14 +207,13 @@ function moveSnake() {
 
 function update(delta) {
     untilNextItem -= delta;
-    if (item) {
-        item.timeLeft -= delta;
-        if (item.timeLeft <= 0) item = null;
-    }
+    items = items
+        .map((item) => ({ ...item, timeLeft: item.timeLeft - delta }))
+        .filter((item) => item.timeLeft > 0);
 
     if (untilNextItem <= 0) {
-        untilNextItem = intervalMs();
-        if (!item) spawnItem();
+        untilNextItem = spawnIntervalMs();
+        spawnItem();
     }
 
     tickAccumulator += delta;
@@ -216,24 +242,22 @@ function drawBoard() {
         context.stroke();
     }
 
-    if (item) {
+    items.forEach((item) => {
         const centerX = item.x * CELL_SIZE + CELL_SIZE / 2;
         const centerY = item.y * CELL_SIZE + CELL_SIZE / 2;
-        context.fillStyle = item.type === "fruit" ? "#8dfc9b" : "#ff647c";
+        context.fillStyle = item.color;
         context.shadowColor = context.fillStyle;
         context.shadowBlur = 14;
         context.beginPath();
         context.arc(centerX, centerY, CELL_SIZE * 0.34, 0, Math.PI * 2);
         context.fill();
         context.shadowBlur = 0;
-        if (item.type === "hazard") {
-            context.fillStyle = "#5e182d";
-            context.font = "bold 13px sans-serif";
-            context.textAlign = "center";
-            context.textBaseline = "middle";
-            context.fillText("!", centerX, centerY + 1);
-        }
-    }
+        context.fillStyle = "#101525";
+        context.font = "bold 10px sans-serif";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(item.segments > 0 ? `+${item.segments}` : String(item.segments), centerX, centerY + 1);
+    });
 
     snake.forEach((segment, index) => {
         const inset = index === 0 ? 2 : 3;
@@ -274,8 +298,7 @@ pauseButton.addEventListener("click", pauseGame);
 intervalInput.addEventListener("input", () => {
     intervalValue.textContent = intervalInput.value;
     if (gameState === "playing") {
-        untilNextItem = intervalMs();
-        if (item) item.timeLeft = intervalMs();
+        untilNextItem = spawnIntervalMs();
         updateItemStatus();
     }
 });

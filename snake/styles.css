@@ -243,6 +243,68 @@ canvas {
     line-height: 1.6;
 }
 
+.item-key {
+    padding: 0 4px 18px;
+}
+
+.item-key h2 {
+    margin: 0 0 10px;
+    color: #f0f3ff;
+    font-size: 0.95rem;
+}
+
+.item-key ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px 16px;
+    margin: 0;
+    padding: 0;
+    color: #98a5c1;
+    font-size: 0.78rem;
+    list-style: none;
+}
+
+.item-key li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.item-swatch {
+    display: inline-grid;
+    width: 23px;
+    height: 23px;
+    place-items: center;
+    border-radius: 50%;
+    color: #101525;
+    font-size: 0.65rem;
+    font-weight: 700;
+}
+
+.plus-one {
+    background: #65e69b;
+}
+
+.plus-two {
+    background: #48d9df;
+}
+
+.plus-three {
+    background: #b69cff;
+}
+
+.minus-one {
+    background: #ffbd5b;
+}
+
+.minus-two {
+    background: #ff7b55;
+}
+
+.minus-three {
+    background: #ff4d73;
+}
+
 kbd {
     padding: 2px 5px;
     border: 1px solid #36415a;

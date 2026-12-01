@@ -25,7 +25,7 @@
                     <p><span class="stat-label">LIVES</span><strong id="lives">♥ ♥ ♥</strong></p>
                 </div>
                 <label class="interval-control" for="interval">
-                    ITEM EVERY <strong><span id="interval-value">8</span>s</strong>
+                    BASE INTERVAL <strong><span id="interval-value">8</span>s</strong>
                     <input id="interval" type="range" min="4" max="12" value="8">
                 </label>
             </div>
@@ -34,7 +34,7 @@
                 <canvas id="board" width="528" height="528" aria-label="Snake game board"></canvas>
                 <div class="game-overlay" id="overlay">
                     <p class="overlay-kicker">READY?</p>
-                    <p>Collect green fruit to grow.<br>Red hazards cost a life and shrink you.</p>
+                    <p>Collect items to change your length.<br>Watch the colors: good and bad items stack up.</p>
                     <button class="primary-button" id="start-button" type="button">Start game</button>
                 </div>
             </div>
@@ -51,9 +51,21 @@
                 <p>Use <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>. On a phone, use the direction pad.</p>
             </div>
             <div>
-                <h2>Watch the clock</h2>
-                <p>Each item vanishes after the selected interval. Green fruit adds length and points; red hazards remove up to 3 segments and one life.</p>
+                <h2>Items pile up</h2>
+                <p>Items last twice the selected base interval. New items spawn faster as your score rises. Negative items remove up to the shown segments and cost one life.</p>
             </div>
+        </section>
+
+        <section class="item-key" aria-label="Item color key">
+            <h2>Segments per item</h2>
+            <ul>
+                <li><span class="item-swatch plus-one">+1</span> grow 1</li>
+                <li><span class="item-swatch plus-two">+2</span> grow 2</li>
+                <li><span class="item-swatch plus-three">+3</span> grow 3</li>
+                <li><span class="item-swatch minus-one">−1</span> lose 1</li>
+                <li><span class="item-swatch minus-two">−2</span> lose 2</li>
+                <li><span class="item-swatch minus-three">−3</span> lose 3</li>
+            </ul>
         </section>
 
         <nav class="direction-pad" aria-label="Touch controls">
